@@ -1,0 +1,67 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# panelcheck - ek command wala shortcut / one-command shortcut
+#   panelcheck 483920     -> check chalao (code organizer dega)
+#   panelcheck report     -> sabse nayi report padho / read latest report
+#   panelcheck where      -> file kaha hai / where files are
+#   panelcheck help       -> madad / help
+
+DIR="$HOME/panel-check"
+SCRIPT="$DIR/panel_check.sh"
+DL="$HOME/storage/downloads"
+[ -d "$DL" ] || DL="/sdcard/Download"
+
+latest_report() {
+  ls -t "$DL"/panel_hard_report_*.txt 2>/dev/null | head -1
+}
+
+case "$1" in
+  report|read)
+    R="$(latest_report)"
+    if [ -n "$R" ]; then
+      echo "Report: $R"
+      echo "----------------------------------------"
+      cat "$R"
+    else
+      echo "Abhi koi report nahi hai. Pehle check chalao: panelcheck <code>"
+      echo "No report yet. Run a check first: panelcheck <code>"
+    fi
+    ;;
+  where|path)
+    echo "Script / Script file : $SCRIPT"
+    echo "Report folder        : $DL"
+    echo "Latest report        : $(latest_report)"
+    echo "Snapshot             : $DL/panel_snapshot.txt"
+    ;;
+  baseline-get)
+    RAW="https://raw.githubusercontent.com/yousuf1111/tournament-panel-check/main/baselines"
+    for PKG in com.dts.freefireth com.dts.freefiremax com.pubg.imobile com.tencent.ig com.activision.callofduty.shooter; do
+      if curl -fsSL "$RAW/panel_baseline_${PKG}.txt" -o "$DL/panel_baseline_${PKG}.txt" 2>/dev/null; then
+        echo "Baseline download ho gayi: $PKG"
+      fi
+    done
+    echo "Agar kuch download nahi hua to apne saaf phone par chalao: panelcheck baseline"
+    ;;
+  baseline)
+    cd "$DL" 2>/dev/null || cd "$DIR"
+    bash "$SCRIPT" baseline
+    ;;
+  help|--help|-h|"")
+    echo "panelcheck <code>   Check chalao / Run the check (code organizer dega)"
+    echo "panelcheck baseline Saaf phone par game files ki baseline banao / Make clean baseline"
+    echo "panelcheck report   Sabse nayi report padho / Read the latest report"
+    echo "panelcheck where    File kaha hai / Where the files are"
+    echo "panelcheck help     Ye madad / This help"
+    ;;
+  *)
+    if [ ! -f "$SCRIPT" ]; then
+      echo "Script nahi mili: $SCRIPT"
+      echo "Pehle install karo / Install first:"
+      echo "curl -fsSL https://raw.githubusercontent.com/yousuf1111/tournament-panel-check/main/install.sh | bash"
+      exit 1
+    fi
+    cd "$DL" 2>/dev/null || cd "$DIR"
+    bash "$SCRIPT" "$1"
+    echo ""
+    echo "Report padhne ke liye / To read the report: panelcheck report"
+    ;;
+esac
